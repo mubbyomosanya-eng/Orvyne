@@ -10,11 +10,15 @@ import {
   RefreshCw,
   CircleAlert,
   FolderOpen,
+  Pencil,
+  Check,
+  X,
 } from 'lucide-react';
 
 import {
   getRecordings,
   deleteRecording,
+  renameRecording,
   type StoredRecording,
 } from '../audio/storage';
 
@@ -58,6 +62,10 @@ export default function ProjectWorkspace({
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [renaming, setRenaming] = useState(false);
+
   const urlsRef = useRef<string[]>([]);
 
   async function loadRecordings() {
@@ -91,6 +99,38 @@ export default function ProjectWorkspace({
       urlsRef.current = [];
     };
   }, [project.id]);
+
+  async function handleRename(id: string) {
+    if (!editingName.trim() || renaming) return;
+
+    setRenaming(true);
+    setError(null);
+
+    try {
+      await renameRecording(id, editingName);
+
+      setItems((current) =>
+        current.map((item) =>
+          item.recording.id === id
+            ? {
+                ...item,
+                recording: {
+                  ...item.recording,
+                  name: editingName.trim(),
+                },
+              }
+            : item,
+        ),
+      );
+
+      setEditingId(null);
+      setEditingName('');
+    } catch {
+      setError('Unable to rename this recording.');
+    } finally {
+      setRenaming(false);
+    }
+  }
 
   async function handleDelete(id: string) {
     const confirmed = window.confirm(
@@ -244,9 +284,28 @@ export default function ProjectWorkspace({
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-sm font-semibold">
-                      {item.recording.name}
-                    </h3>
+
+                    {editingId === item.recording.id ? (
+                      <input
+                        value={editingName}
+                        onChange={(event) =>
+                          setEditingName(event.target.value)
+                        }
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            void handleRename(item.recording.id);
+                          }
+                        }}
+                        maxLength={80}
+                        autoFocus
+                        className="w-full rounded-lg border border-white/20 bg-[#101014] px-3 py-2 text-sm outline-none focus:border-violet-400"
+                        placeholder="Recording name"
+                      />
+                    ) : (
+                      <h3 className="truncate text-sm font-semibold">
+                        {item.recording.name}
+                      </h3>
+                    )}
 
                     <p className="mt-1 text-xs text-white/40">
                       {formatDuration(item.recording.duration)}
@@ -256,6 +315,41 @@ export default function ProjectWorkspace({
                       ).toLocaleDateString()}
                     </p>
                   </div>
+
+                  {editingId === item.recording.id ? (
+                    <>
+                      <button
+                        onClick={() => void handleRename(item.recording.id)}
+                        disabled={!editingName.trim() || renaming}
+                        className="rounded-lg p-2 text-green-400 disabled:opacity-40"
+                        aria-label="Save recording name"
+                      >
+                        <Check size={18} />
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setEditingId(null);
+                          setEditingName('');
+                        }}
+                        className="rounded-lg p-2 text-white/50"
+                        aria-label="Cancel rename"
+                      >
+                        <X size={18} />
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setEditingId(item.recording.id);
+                        setEditingName(item.recording.name);
+                      }}
+                      className="rounded-lg p-2 text-white/50 hover:bg-white/5"
+                      aria-label="Rename recording"
+                    >
+                      <Pencil size={17} />
+                    </button>
+                  )}
                 </div>
 
                 <audio
