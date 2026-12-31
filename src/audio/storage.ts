@@ -101,6 +101,56 @@ export async function getRecordings(
   });
 }
 
+export async function renameRecording(
+  id: string,
+  newName: string,
+): Promise<void> {
+  const name = newName.trim();
+
+  if (!name) {
+    throw new Error('Recording name cannot be empty.');
+  }
+
+  const database = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(id);
+
+    request.onsuccess = () => {
+      const recording = request.result as StoredRecording | undefined;
+
+      if (!recording) {
+        transaction.abort();
+        return;
+      }
+
+      store.put({
+        ...recording,
+        name,
+      });
+    };
+
+    transaction.oncomplete = () => {
+      database.close();
+      resolve();
+    };
+
+    transaction.onerror = () => {
+      database.close();
+      reject(transaction.error);
+    };
+
+    transaction.onabort = () => {
+      database.close();
+      reject(
+        transaction.error || new Error('Recording not found.'),
+      );
+    };
+  });
+}
+
 export async function deleteRecording(id: string): Promise<void> {
   const database = await openDatabase();
 
