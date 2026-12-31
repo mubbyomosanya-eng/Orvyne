@@ -15,18 +15,29 @@ import {
 import RecordingStudio from './components/RecordingStudio';
 import RecordingsLibrary from './components/RecordingsLibrary';
 import ProjectsLibrary from './components/ProjectsLibrary';
+import ProjectWorkspace from './components/ProjectWorkspace';
 
 import type { MusicProject } from './projects/storage';
 
-type AppScreen = 'home' | 'studio' | 'library' | 'projects';
+type AppScreen =
+  | 'home'
+  | 'studio'
+  | 'library'
+  | 'projects'
+  | 'workspace';
 
 function App() {
   const [screen, setScreen] = useState<AppScreen>('home');
+
   const [selectedProject, setSelectedProject] =
     useState<MusicProject | null>(null);
 
   function openProject(project: MusicProject) {
     setSelectedProject(project);
+    setScreen('workspace');
+  }
+
+  function openProjectStudio() {
     setScreen('studio');
   }
 
@@ -34,9 +45,19 @@ function App() {
     return (
       <RecordingStudio
         onBack={() =>
-          setScreen(selectedProject ? 'projects' : 'home')
+          setScreen(selectedProject ? 'workspace' : 'home')
         }
         projectId={selectedProject?.id}
+      />
+    );
+  }
+
+  if (screen === 'workspace' && selectedProject) {
+    return (
+      <ProjectWorkspace
+        project={selectedProject}
+        onBack={() => setScreen('projects')}
+        onOpenStudio={openProjectStudio}
       />
     );
   }
@@ -64,12 +85,16 @@ function App() {
       <header className="flex items-center justify-between border-b border-[var(--color-border)] px-5 py-4">
         <div className="flex items-center gap-2">
           <AudioWaveform className="h-7 w-7 text-[var(--color-primary)]" />
+
           <span className="text-xl font-extrabold tracking-wider">
             ORVYNE
           </span>
         </div>
 
-        <button className="rounded-full bg-[var(--color-surface-raised)] p-2">
+        <button
+          className="rounded-full bg-[var(--color-surface-raised)] p-2"
+          aria-label="Settings"
+        >
           <Settings size={19} />
         </button>
       </header>
@@ -182,7 +207,7 @@ function App() {
             </p>
 
             <p className="mt-2 text-sm text-[var(--color-muted)]">
-              Create, rename and manage your music projects.
+              Create, manage and open your music projects.
             </p>
           </button>
         </section>
