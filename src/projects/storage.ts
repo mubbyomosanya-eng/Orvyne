@@ -1,17 +1,13 @@
 
-
-export interface StoredRecording {
+export interface MusicProject {
   id: string;
   name: string;
-  blob: Blob;
-  duration: number;
   createdAt: number;
-  mimeType: string;
-  projectId?: string;
+  updatedAt: number;
 }
 
-const DB_NAME = 'orvyne-audio';
-const STORE_NAME = 'recordings';
+const DB_NAME = 'orvyne-projects';
+const STORE_NAME = 'projects';
 const DB_VERSION = 1;
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -33,31 +29,26 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-export async function saveRecording(
-  blob: Blob,
-  duration: number,
-  projectId?: string,
-): Promise<StoredRecording> {
+export async function createProject(
+  name: string,
+): Promise<MusicProject> {
   const database = await openDatabase();
 
-  const recording: StoredRecording = {
+  const project: MusicProject = {
     id: crypto.randomUUID(),
-    name: `Recording ${new Date().toLocaleString()}`,
-    blob,
-    duration,
+    name: name.trim(),
     createdAt: Date.now(),
-    mimeType: blob.type || 'audio/webm',
-    projectId,
+    updatedAt: Date.now(),
   };
 
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(STORE_NAME, 'readwrite');
 
-    transaction.objectStore(STORE_NAME).add(recording);
+    transaction.objectStore(STORE_NAME).add(project);
 
     transaction.oncomplete = () => {
       database.close();
-      resolve(recording);
+      resolve(project);
     };
 
     transaction.onerror = () => {
@@ -72,9 +63,7 @@ export async function saveRecording(
   });
 }
 
-export async function getRecordings(
-  projectId?: string,
-): Promise<StoredRecording[]> {
+export async function getProjects(): Promise<MusicProject[]> {
   const database = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -84,14 +73,10 @@ export async function getRecordings(
     request.onsuccess = () => {
       database.close();
 
-      const recordings = request.result as StoredRecording[];
-
-      const filtered = projectId
-        ? recordings.filter((recording) => recording.projectId === projectId)
-        : recordings;
+      const projects = request.result as MusicProject[];
 
       resolve(
-        filtered.sort((a, b) => b.createdAt - a.createdAt),
+        projects.sort((a, b) => b.updatedAt - a.updatedAt),
       );
     };
 
@@ -102,7 +87,52 @@ export async function getRecordings(
   });
 }
 
-export async function deleteRecording(id: string): Promise<void> {
+export async function renameProject(
+  id: string,
+  name: string,
+): Promise<void> {
+  const database = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(id);
+
+    request.onsuccess = () => {
+      const project = request.result as MusicProject | undefined;
+
+      if (!project) {
+        transaction.abort();
+        return;
+      }
+
+      store.put({
+        ...project,
+        name: name.trim(),
+        updatedAt: Date.now(),
+      });
+    };
+
+    transaction.oncomplete = () => {
+      database.close();
+      resolve();
+    };
+
+    transaction.onerror = () => {
+      database.close();
+      reject(transaction.error);
+    };
+
+    transaction.onabort = () => {
+      database.close();
+      reject(
+        transaction.error || new Error('Project not found.'),
+      );
+    };
+  });
+}
+
+export async function deleteProject(id: string): Promise<void> {
   const database = await openDatabase();
 
   return new Promise((resolve, reject) => {
