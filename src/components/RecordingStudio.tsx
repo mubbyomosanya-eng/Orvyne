@@ -1,5 +1,7 @@
 
+
 import { useState } from 'react';
+
 import {
   ArrowLeft,
   Mic,
@@ -17,6 +19,7 @@ import { saveRecording } from '../audio/storage';
 
 interface RecordingStudioProps {
   onBack: () => void;
+  projectId?: string;
 }
 
 function formatTime(seconds: number): string {
@@ -38,6 +41,7 @@ function getAudioExtension(mimeType: string): string {
 
 export default function RecordingStudio({
   onBack,
+  projectId,
 }: RecordingStudioProps) {
   const {
     status,
@@ -61,7 +65,7 @@ export default function RecordingStudio({
     setSaveError(null);
 
     try {
-      await saveRecording(audioBlob, duration);
+      await saveRecording(audioBlob, duration, projectId);
       setSaved(true);
     } catch (err) {
       setSaveError(
@@ -98,11 +102,12 @@ export default function RecordingStudio({
 
   return (
     <main className="min-h-screen bg-[#101014] px-5 pb-10 pt-6 text-white">
+
       <header className="mx-auto flex w-full max-w-xl items-center gap-4">
         <button
           onClick={onBack}
           className="rounded-xl border border-white/10 p-3 transition hover:bg-white/5"
-          aria-label="Back to home"
+          aria-label="Back"
         >
           <ArrowLeft size={20} />
         </button>
@@ -110,12 +115,13 @@ export default function RecordingStudio({
         <div>
           <h1 className="text-lg font-bold">Recording Studio</h1>
           <p className="text-xs text-white/40">
-            Capture your original sound
+            {projectId ? 'Project recording session' : 'Capture your original sound'}
           </p>
         </div>
       </header>
 
       <section className="mx-auto mt-16 flex w-full max-w-xl flex-col items-center">
+
         <div className="mb-8 flex h-24 w-24 items-center justify-center rounded-full border border-violet-400/20 bg-violet-400/10">
           <AudioWaveform size={38} className="text-violet-300" />
         </div>
@@ -173,6 +179,7 @@ export default function RecordingStudio({
 
         {isReady && audioUrl && audioBlob && (
           <div className="mt-12 w-full rounded-2xl border border-white/10 bg-[#19191f] p-5">
+
             <h3 className="mb-4 font-semibold">Your Recording</h3>
 
             <audio
@@ -182,6 +189,7 @@ export default function RecordingStudio({
             />
 
             <div className="mt-5 grid grid-cols-2 gap-3">
+
               <button
                 onClick={handleReset}
                 className="flex items-center justify-center gap-2 rounded-xl border border-white/10 py-3 text-sm transition hover:bg-white/5"
@@ -197,6 +205,7 @@ export default function RecordingStudio({
                 <Download size={16} />
                 Download
               </button>
+
             </div>
 
             <button
@@ -211,7 +220,7 @@ export default function RecordingStudio({
                 </>
               ) : (
                 <>
-                  <Save size={18} />
+                  <Save size={16} />
                   {isSaving ? 'Saving...' : 'Save Audio'}
                 </>
               )}
@@ -228,8 +237,10 @@ export default function RecordingStudio({
                 {saveError}
               </p>
             )}
+
           </div>
         )}
+
       </section>
     </main>
   );
