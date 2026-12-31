@@ -13,12 +13,14 @@ import {
   Pencil,
   Check,
   X,
+  Copy,
 } from 'lucide-react';
 
 import {
   getRecordings,
   deleteRecording,
   renameRecording,
+  duplicateRecording,
   type StoredRecording,
 } from '../audio/storage';
 
@@ -61,6 +63,7 @@ export default function ProjectWorkspace({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
@@ -129,6 +132,30 @@ export default function ProjectWorkspace({
       setError('Unable to rename this recording.');
     } finally {
       setRenaming(false);
+    }
+  }
+
+  async function handleDuplicate(id: string) {
+    if (duplicatingId) return;
+
+    setDuplicatingId(id);
+    setError(null);
+
+    try {
+      const duplicate = await duplicateRecording(id);
+
+      const newItem = {
+        recording: duplicate,
+        url: URL.createObjectURL(duplicate.blob),
+      };
+
+      urlsRef.current.push(newItem.url);
+
+      setItems((current) => [newItem, ...current]);
+    } catch {
+      setError('Unable to duplicate this recording.');
+    } finally {
+      setDuplicatingId(null);
     }
   }
 
@@ -359,7 +386,18 @@ export default function ProjectWorkspace({
                   className="w-full"
                 />
 
-                <div className="mt-4 flex gap-3">
+                <div className="mt-4 flex gap-2">
+                  <button
+                    onClick={() => void handleDuplicate(item.recording.id)}
+                    disabled={duplicatingId !== null}
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-violet-400/20 py-3 text-sm text-violet-300 hover:bg-violet-400/10 disabled:opacity-50"
+                  >
+                    <Copy size={16} />
+                    {duplicatingId === item.recording.id
+                      ? 'Duplicating...'
+                      : 'Duplicate'}
+                  </button>
+
                   <button
                     onClick={() => handleDownload(item)}
                     className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 py-3 text-sm hover:bg-white/5"
