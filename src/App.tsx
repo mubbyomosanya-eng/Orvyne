@@ -14,8 +14,9 @@ import {
 
 import RecordingStudio from './components/RecordingStudio';
 import RecordingsLibrary from './components/RecordingsLibrary';
+import ProjectsLibrary from './components/ProjectsLibrary';
 
-type AppScreen = 'home' | 'studio' | 'library';
+type AppScreen = 'home' | 'studio' | 'library' | 'projects';
 
 function App() {
   const [screen, setScreen] = useState<AppScreen>('home');
@@ -31,6 +32,14 @@ function App() {
   if (screen === 'library') {
     return (
       <RecordingsLibrary
+        onBack={() => setScreen('home')}
+      />
+    );
+  }
+
+  if (screen === 'projects') {
+    return (
+      <ProjectsLibrary
         onBack={() => setScreen('home')}
       />
     );
@@ -74,7 +83,7 @@ function App() {
 
         <section className="mb-8">
           <button
-            onClick={() => setScreen('studio')}
+            onClick={() => setScreen('projects')}
             className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[var(--color-primary)] px-5 py-5 font-semibold text-[#17131f] transition hover:bg-[var(--color-primary-hover)]"
           >
             <Plus size={22} />
@@ -132,19 +141,19 @@ function App() {
         <section className="mb-20">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-semibold">
-              Recent projects
+              My projects
             </h2>
 
             <button
-              onClick={() => setScreen('library')}
+              onClick={() => setScreen('projects')}
               className="text-sm text-[var(--color-primary)]"
             >
-              View recordings
+              View projects
             </button>
           </div>
 
           <button
-            onClick={() => setScreen('library')}
+            onClick={() => setScreen('projects')}
             className="w-full rounded-2xl border border-dashed border-[var(--color-border)] px-5 py-10 text-center"
           >
             <FolderOpen
@@ -153,11 +162,11 @@ function App() {
             />
 
             <p className="font-medium">
-              Open My Recordings
+              Open My Projects
             </p>
 
             <p className="mt-2 text-sm text-[var(--color-muted)]">
-              Listen to and manage your saved audio.
+              Create, rename and manage your music projects.
             </p>
           </button>
         </section>
@@ -175,11 +184,19 @@ function App() {
         </button>
 
         <button
+          onClick={() => setScreen('projects')}
+          className="flex flex-col items-center gap-1 text-[var(--color-muted)]"
+        >
+          <FolderOpen size={20} />
+          <span className="text-xs">Projects</span>
+        </button>
+
+        <button
           onClick={() => setScreen('library')}
           className="flex flex-col items-center gap-1 text-[var(--color-muted)]"
         >
           <Library size={20} />
-          <span className="text-xs">Library</span>
+          <span className="text-xs">Recordings</span>
         </button>
 
         <button
@@ -188,11 +205,6 @@ function App() {
         >
           <AudioWaveform size={20} />
           <span className="text-xs">Studio</span>
-        </button>
-
-        <button className="flex flex-col items-center gap-1 text-[var(--color-muted)]">
-          <Sparkles size={20} />
-          <span className="text-xs">AI</span>
         </button>
 
       </nav>
