@@ -1,9 +1,29 @@
 
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+
+    VitePWA({
+      registerType: 'autoUpdate',
+
+      manifest: {
+        name: 'ORVYNE — Music Production Studio',
+        short_name: 'ORVYNE',
+        description:
+          'Your Sound. Your Production. Your Freedom.',
+        theme_color: '#101014',
+        background_color: '#101014',
+        display: 'standalone',
+        orientation: 'portrait',
+        start_url: '/',
+        scope: '/',
+      },
+    }),
+  ],
 
   server: {
     host: '0.0.0.0',
