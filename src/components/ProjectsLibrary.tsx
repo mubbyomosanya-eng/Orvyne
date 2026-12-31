@@ -11,6 +11,7 @@ import {
   X,
   Check,
   CircleAlert,
+  Play,
 } from 'lucide-react';
 
 import {
@@ -23,10 +24,12 @@ import {
 
 interface ProjectsLibraryProps {
   onBack: () => void;
+  onOpenProject: (project: MusicProject) => void;
 }
 
 export default function ProjectsLibrary({
   onBack,
+  onOpenProject,
 }: ProjectsLibraryProps) {
   const [projects, setProjects] = useState<MusicProject[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +68,7 @@ export default function ProjectsLibrary({
 
     try {
       const project = await createProject(projectName);
+
       setProjects((current) => [project, ...current]);
       setProjectName('');
       setShowCreate(false);
@@ -272,6 +276,15 @@ export default function ProjectsLibrary({
                   )}
 
                 </div>
+
+                <button
+                  onClick={() => onOpenProject(project)}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-400/10 py-3 text-sm font-semibold text-violet-300 transition hover:bg-violet-400/20"
+                >
+                  <Play size={16} />
+                  Open Project
+                </button>
+
               </article>
             ))}
           </div>
