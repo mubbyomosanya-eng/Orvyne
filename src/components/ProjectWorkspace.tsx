@@ -55,6 +55,16 @@ function getExtension(mimeType: string): string {
   return 'webm';
 }
 
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export default function ProjectWorkspace({
   project,
   onBack,
@@ -388,7 +398,53 @@ const [detailsId, setDetailsId] = useState<string | null>(null);
                   src={item.url}
                   className="w-full"
                 />
+<button
+  onClick={() =>
+    setDetailsId(
+      detailsId === item.recording.id
+        ? null
+        : item.recording.id,
+    )
+  }
+  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 py-3 text-sm text-white/70 hover:bg-white/5"
+>
+  <Info size={16} />
+  {detailsId === item.recording.id
+    ? 'Hide details'
+    : 'Recording details'}
+</button>
 
+{detailsId === item.recording.id && (
+  <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl border border-white/10 bg-[#101014] p-4">
+    <div>
+      <p className="text-xs text-white/40">File format</p>
+      <p className="mt-1 text-sm font-medium">
+        {item.recording.mimeType.split(';')[0].split('/').pop()?.toUpperCase() || 'Unknown'}
+      </p>
+    </div>
+
+    <div>
+      <p className="text-xs text-white/40">File size</p>
+      <p className="mt-1 text-sm font-medium">
+        {formatFileSize(item.recording.blob.size)}
+      </p>
+    </div>
+
+    <div>
+      <p className="text-xs text-white/40">Duration</p>
+      <p className="mt-1 text-sm font-medium">
+        {formatDuration(item.recording.duration)}
+      </p>
+    </div>
+
+    <div>
+      <p className="text-xs text-white/40">Created</p>
+      <p className="mt-1 text-sm font-medium">
+        {new Date(item.recording.createdAt).toLocaleString()}
+      </p>
+    </div>
+  </div>
+)}
                 <div className="mt-4 flex gap-2">
                   <button
                     onClick={() => void handleDuplicate(item.recording.id)}
