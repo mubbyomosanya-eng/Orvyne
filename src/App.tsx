@@ -13,14 +13,25 @@ import {
 } from 'lucide-react';
 
 import RecordingStudio from './components/RecordingStudio';
+import RecordingsLibrary from './components/RecordingsLibrary';
+
+type AppScreen = 'home' | 'studio' | 'library';
 
 function App() {
-  const [activeStudio, setActiveStudio] = useState(false);
+  const [screen, setScreen] = useState<AppScreen>('home');
 
-  if (activeStudio) {
+  if (screen === 'studio') {
     return (
       <RecordingStudio
-        onBack={() => setActiveStudio(false)}
+        onBack={() => setScreen('home')}
+      />
+    );
+  }
+
+  if (screen === 'library') {
+    return (
+      <RecordingsLibrary
+        onBack={() => setScreen('home')}
       />
     );
   }
@@ -63,7 +74,7 @@ function App() {
 
         <section className="mb-8">
           <button
-            onClick={() => setActiveStudio(true)}
+            onClick={() => setScreen('studio')}
             className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[var(--color-primary)] px-5 py-5 font-semibold text-[#17131f] transition hover:bg-[var(--color-primary-hover)]"
           >
             <Plus size={22} />
@@ -79,7 +90,7 @@ function App() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
             <button
-              onClick={() => setActiveStudio(true)}
+              onClick={() => setScreen('studio')}
               className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-left transition hover:border-[var(--color-primary)]"
             >
               <Mic2
@@ -124,43 +135,55 @@ function App() {
               Recent projects
             </h2>
 
-            <button className="text-sm text-[var(--color-primary)]">
-              View all
+            <button
+              onClick={() => setScreen('library')}
+              className="text-sm text-[var(--color-primary)]"
+            >
+              View recordings
             </button>
           </div>
 
-          <div className="rounded-2xl border border-dashed border-[var(--color-border)] px-5 py-10 text-center">
+          <button
+            onClick={() => setScreen('library')}
+            className="w-full rounded-2xl border border-dashed border-[var(--color-border)] px-5 py-10 text-center"
+          >
             <FolderOpen
               className="mx-auto mb-3 text-[var(--color-muted)]"
               size={30}
             />
 
             <p className="font-medium">
-              Your workspace is ready
+              Open My Recordings
             </p>
 
             <p className="mt-2 text-sm text-[var(--color-muted)]">
-              Your projects will appear here.
+              Listen to and manage your saved audio.
             </p>
-          </div>
+          </button>
         </section>
 
       </main>
 
       <nav className="fixed bottom-0 left-0 right-0 flex justify-around border-t border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-3">
 
-        <button className="flex flex-col items-center gap-1 text-[var(--color-primary)]">
+        <button
+          onClick={() => setScreen('home')}
+          className="flex flex-col items-center gap-1 text-[var(--color-primary)]"
+        >
           <Home size={20} />
           <span className="text-xs">Home</span>
         </button>
 
-        <button className="flex flex-col items-center gap-1 text-[var(--color-muted)]">
+        <button
+          onClick={() => setScreen('library')}
+          className="flex flex-col items-center gap-1 text-[var(--color-muted)]"
+        >
           <Library size={20} />
           <span className="text-xs">Library</span>
         </button>
 
         <button
-          onClick={() => setActiveStudio(true)}
+          onClick={() => setScreen('studio')}
           className="flex flex-col items-center gap-1 text-[var(--color-muted)]"
         >
           <AudioWaveform size={20} />
