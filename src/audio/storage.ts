@@ -170,3 +170,55 @@ export async function deleteRecording(id: string): Promise<void> {
     };
   });
 }
+
+export async function duplicateRecording(
+  id: string,
+): Promise<StoredRecording> {
+  const database = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(id);
+
+    let duplicate: StoredRecording | null = null;
+
+    request.onsuccess = () => {
+      const original = request.result as StoredRecording | undefined;
+
+      if (!original) {
+        transaction.abort();
+        return;
+      }
+
+      duplicate = {
+        ...original,
+        id: crypto.randomUUID(),
+        name: `Copy of ${original.name}`,
+        createdAt: Date.now(),
+      };
+
+      store.add(duplicate);
+    };
+
+    transaction.oncomplete = () => {
+      database.close();
+
+      if (duplicate) {
+        resolve(duplicate);
+      } else {
+        reject(new Error('Unable to duplicate recording.'));
+      }
+    };
+
+    transaction.onerror = () => {
+      database.close();
+      reject(transaction.error);
+    };
+
+    transaction.onabort = () => {
+      database.close();
+      reject(transaction.error || new Error('Recording not found.'));
+    };
+  });
+}
