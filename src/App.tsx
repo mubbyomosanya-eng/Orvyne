@@ -16,15 +16,27 @@ import RecordingStudio from './components/RecordingStudio';
 import RecordingsLibrary from './components/RecordingsLibrary';
 import ProjectsLibrary from './components/ProjectsLibrary';
 
+import type { MusicProject } from './projects/storage';
+
 type AppScreen = 'home' | 'studio' | 'library' | 'projects';
 
 function App() {
   const [screen, setScreen] = useState<AppScreen>('home');
+  const [selectedProject, setSelectedProject] =
+    useState<MusicProject | null>(null);
+
+  function openProject(project: MusicProject) {
+    setSelectedProject(project);
+    setScreen('studio');
+  }
 
   if (screen === 'studio') {
     return (
       <RecordingStudio
-        onBack={() => setScreen('home')}
+        onBack={() =>
+          setScreen(selectedProject ? 'projects' : 'home')
+        }
+        projectId={selectedProject?.id}
       />
     );
   }
@@ -41,6 +53,7 @@ function App() {
     return (
       <ProjectsLibrary
         onBack={() => setScreen('home')}
+        onOpenProject={openProject}
       />
     );
   }
@@ -99,7 +112,10 @@ function App() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
             <button
-              onClick={() => setScreen('studio')}
+              onClick={() => {
+                setSelectedProject(null);
+                setScreen('studio');
+              }}
               className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-left transition hover:border-[var(--color-primary)]"
             >
               <Mic2
@@ -200,7 +216,10 @@ function App() {
         </button>
 
         <button
-          onClick={() => setScreen('studio')}
+          onClick={() => {
+            setSelectedProject(null);
+            setScreen('studio');
+          }}
           className="flex flex-col items-center gap-1 text-[var(--color-muted)]"
         >
           <AudioWaveform size={20} />
