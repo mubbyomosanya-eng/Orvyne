@@ -14,6 +14,7 @@ import {
   Check,
   X,
   Copy,
+  Info,
 } from 'lucide-react';
 
 import {
@@ -64,6 +65,8 @@ export default function ProjectWorkspace({
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+
+const [detailsId, setDetailsId] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
