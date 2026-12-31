@@ -1,13 +1,17 @@
 
-export interface MusicProject {
+
+export interface StoredRecording {
   id: string;
   name: string;
+  blob: Blob;
+  duration: number;
   createdAt: number;
-  updatedAt: number;
+  mimeType: string;
+  projectId?: string;
 }
 
-const DB_NAME = 'orvyne-projects';
-const STORE_NAME = 'projects';
+const DB_NAME = 'orvyne-audio';
+const STORE_NAME = 'recordings';
 const DB_VERSION = 1;
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -29,35 +33,31 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-export async function createProject(
-  name: string,
-): Promise<MusicProject> {
-  const cleanName = name.trim();
-
-  if (!cleanName) {
-    throw new Error('Project name cannot be empty.');
-  }
-
+export async function saveRecording(
+  blob: Blob,
+  duration: number,
+  projectId?: string,
+): Promise<StoredRecording> {
   const database = await openDatabase();
 
-  const project: MusicProject = {
+  const recording: StoredRecording = {
     id: crypto.randomUUID(),
-    name: cleanName,
+    name: `Recording ${new Date().toLocaleString()}`,
+    blob,
+    duration,
     createdAt: Date.now(),
-    updatedAt: Date.now(),
+    mimeType: blob.type || 'audio/webm',
+    projectId,
   };
 
   return new Promise((resolve, reject) => {
-    const transaction = database.transaction(
-      STORE_NAME,
-      'readwrite',
-    );
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
 
-    transaction.objectStore(STORE_NAME).add(project);
+    transaction.objectStore(STORE_NAME).add(recording);
 
     transaction.oncomplete = () => {
       database.close();
-      resolve(project);
+      resolve(recording);
     };
 
     transaction.onerror = () => {
@@ -72,24 +72,26 @@ export async function createProject(
   });
 }
 
-export async function getProjects(): Promise<MusicProject[]> {
+export async function getRecordings(
+  projectId?: string,
+): Promise<StoredRecording[]> {
   const database = await openDatabase();
 
   return new Promise((resolve, reject) => {
-    const transaction = database.transaction(
-      STORE_NAME,
-      'readonly',
-    );
-
+    const transaction = database.transaction(STORE_NAME, 'readonly');
     const request = transaction.objectStore(STORE_NAME).getAll();
 
     request.onsuccess = () => {
       database.close();
 
-      const projects = request.result as MusicProject[];
+      const recordings = request.result as StoredRecording[];
+
+      const filtered = projectId
+        ? recordings.filter((recording) => recording.projectId === projectId)
+        : recordings;
 
       resolve(
-        projects.sort((a, b) => b.updatedAt - a.updatedAt),
+        filtered.sort((a, b) => b.createdAt - a.createdAt),
       );
     };
 
@@ -100,70 +102,11 @@ export async function getProjects(): Promise<MusicProject[]> {
   });
 }
 
-export async function renameProject(
-  id: string,
-  name: string,
-): Promise<void> {
-  const cleanName = name.trim();
-
-  if (!cleanName) {
-    throw new Error('Project name cannot be empty.');
-  }
-
+export async function deleteRecording(id: string): Promise<void> {
   const database = await openDatabase();
 
   return new Promise((resolve, reject) => {
-    const transaction = database.transaction(
-      STORE_NAME,
-      'readwrite',
-    );
-
-    const store = transaction.objectStore(STORE_NAME);
-    const request = store.get(id);
-
-    request.onsuccess = () => {
-      const project = request.result as MusicProject | undefined;
-
-      if (!project) {
-        transaction.abort();
-        return;
-      }
-
-      store.put({
-        ...project,
-        name: cleanName,
-        updatedAt: Date.now(),
-      });
-    };
-
-    transaction.oncomplete = () => {
-      database.close();
-      resolve();
-    };
-
-    transaction.onerror = () => {
-      database.close();
-      reject(transaction.error);
-    };
-
-    transaction.onabort = () => {
-      database.close();
-      reject(
-        transaction.error ??
-        new Error('Project could not be renamed.'),
-      );
-    };
-  });
-}
-
-export async function deleteProject(id: string): Promise<void> {
-  const database = await openDatabase();
-
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction(
-      STORE_NAME,
-      'readwrite',
-    );
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
 
     transaction.objectStore(STORE_NAME).delete(id);
 
