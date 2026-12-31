@@ -1,3 +1,4 @@
+
 export interface StoredRecording {
   id: string;
   name: string;
@@ -5,6 +6,7 @@ export interface StoredRecording {
   duration: number;
   createdAt: number;
   mimeType: string;
+  projectId?: string;
 }
 
 const DB_NAME = 'orvyne-audio';
@@ -33,6 +35,7 @@ function openDatabase(): Promise<IDBDatabase> {
 export async function saveRecording(
   blob: Blob,
   duration: number,
+  projectId?: string,
 ): Promise<StoredRecording> {
   const database = await openDatabase();
 
@@ -43,6 +46,7 @@ export async function saveRecording(
     duration,
     createdAt: Date.now(),
     mimeType: blob.type || 'audio/webm',
+    projectId,
   };
 
   return new Promise((resolve, reject) => {
@@ -67,7 +71,9 @@ export async function saveRecording(
   });
 }
 
-export async function getRecordings(): Promise<StoredRecording[]> {
+export async function getRecordings(
+  projectId?: string,
+): Promise<StoredRecording[]> {
   const database = await openDatabase();
 
   return new Promise((resolve, reject) => {
@@ -79,8 +85,12 @@ export async function getRecordings(): Promise<StoredRecording[]> {
 
       const recordings = request.result as StoredRecording[];
 
+      const filtered = projectId
+        ? recordings.filter((recording) => recording.projectId === projectId)
+        : recordings;
+
       resolve(
-        recordings.sort((a, b) => b.createdAt - a.createdAt),
+        filtered.sort((a, b) => b.createdAt - a.createdAt),
       );
     };
 
