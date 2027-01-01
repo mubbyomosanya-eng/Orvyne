@@ -73,14 +73,17 @@ export default function ProjectWorkspace({
   const [items, setItems] = useState<RecordingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
 
-const [detailsId, setDetailsId] = useState<string | null>(null);
+  const [detailsId, setDetailsId] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [renaming, setRenaming] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState('');
 
   const urlsRef = useRef<string[]>([]);
 
@@ -199,6 +202,10 @@ const [detailsId, setDetailsId] = useState<string | null>(null);
       setItems((current) =>
         current.filter((entry) => entry.recording.id !== id),
       );
+
+      if (detailsId === id) {
+        setDetailsId(null);
+      }
     } catch {
       setError('Unable to delete this recording.');
     } finally {
@@ -214,6 +221,12 @@ const [detailsId, setDetailsId] = useState<string | null>(null);
     link.download = `orvyne-${project.name}-${item.recording.id}.${extension}`;
     link.click();
   }
+
+  const filteredItems = items.filter((item) =>
+    item.recording.name
+      .toLowerCase()
+      .includes(searchQuery.trim().toLowerCase()),
+  );
 
   return (
     <main className="min-h-screen bg-[#101014] px-5 pb-12 pt-6 text-white">
@@ -292,11 +305,24 @@ const [detailsId, setDetailsId] = useState<string | null>(null);
           </div>
         )}
 
+        {!loading && items.length > 0 && (
+          <div className="mb-5">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search recordings..."
+              aria-label="Search recordings"
+              className="w-full rounded-xl border border-white/10 bg-[#19191f] px-4 py-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-violet-400"
+            />
+          </div>
+        )}
+
         {loading ? (
           <p className="py-12 text-center text-sm text-white/50">
             Loading project recordings...
           </p>
-        ) : items.length === 0 ? (
+        ) : filteredItems.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/15 px-5 py-12 text-center">
             <AudioWaveform
               size={38}
@@ -304,16 +330,20 @@ const [detailsId, setDetailsId] = useState<string | null>(null);
             />
 
             <h3 className="font-semibold">
-              No recordings in this project
+              {searchQuery.trim()
+                ? 'No matching recordings'
+                : 'No recordings in this project'}
             </h3>
 
             <p className="mt-2 text-sm text-white/40">
-              Open the studio and record your first audio.
+              {searchQuery.trim()
+                ? 'Try another recording name.'
+                : 'Open the studio and record your first audio.'}
             </p>
           </div>
         ) : (
           <div className="space-y-4">
-            {items.map((item) => (
+            {filteredItems.map((item) => (
               <article
                 key={item.recording.id}
                 className="rounded-2xl border border-white/10 bg-[#19191f] p-4"
@@ -398,53 +428,55 @@ const [detailsId, setDetailsId] = useState<string | null>(null);
                   src={item.url}
                   className="w-full"
                 />
-<button
-  onClick={() =>
-    setDetailsId(
-      detailsId === item.recording.id
-        ? null
-        : item.recording.id,
-    )
-  }
-  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 py-3 text-sm text-white/70 hover:bg-white/5"
->
-  <Info size={16} />
-  {detailsId === item.recording.id
-    ? 'Hide details'
-    : 'Recording details'}
-</button>
 
-{detailsId === item.recording.id && (
-  <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl border border-white/10 bg-[#101014] p-4">
-    <div>
-      <p className="text-xs text-white/40">File format</p>
-      <p className="mt-1 text-sm font-medium">
-        {item.recording.mimeType.split(';')[0].split('/').pop()?.toUpperCase() || 'Unknown'}
-      </p>
-    </div>
+                <button
+                  onClick={() =>
+                    setDetailsId(
+                      detailsId === item.recording.id
+                        ? null
+                        : item.recording.id,
+                    )
+                  }
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 py-3 text-sm text-white/70 hover:bg-white/5"
+                >
+                  <Info size={16} />
+                  {detailsId === item.recording.id
+                    ? 'Hide details'
+                    : 'Recording details'}
+                </button>
 
-    <div>
-      <p className="text-xs text-white/40">File size</p>
-      <p className="mt-1 text-sm font-medium">
-        {formatFileSize(item.recording.blob.size)}
-      </p>
-    </div>
+                {detailsId === item.recording.id && (
+                  <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl border border-white/10 bg-[#101014] p-4">
+                    <div>
+                      <p className="text-xs text-white/40">File format</p>
+                      <p className="mt-1 text-sm font-medium">
+                        {item.recording.mimeType.split(';')[0].split('/').pop()?.toUpperCase() || 'Unknown'}
+                      </p>
+                    </div>
 
-    <div>
-      <p className="text-xs text-white/40">Duration</p>
-      <p className="mt-1 text-sm font-medium">
-        {formatDuration(item.recording.duration)}
-      </p>
-    </div>
+                    <div>
+                      <p className="text-xs text-white/40">File size</p>
+                      <p className="mt-1 text-sm font-medium">
+                        {formatFileSize(item.recording.blob.size)}
+                      </p>
+                    </div>
 
-    <div>
-      <p className="text-xs text-white/40">Created</p>
-      <p className="mt-1 text-sm font-medium">
-        {new Date(item.recording.createdAt).toLocaleString()}
-      </p>
-    </div>
-  </div>
-)}
+                    <div>
+                      <p className="text-xs text-white/40">Duration</p>
+                      <p className="mt-1 text-sm font-medium">
+                        {formatDuration(item.recording.duration)}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-white/40">Created</p>
+                      <p className="mt-1 text-sm font-medium">
+                        {new Date(item.recording.createdAt).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 <div className="mt-4 flex gap-2">
                   <button
                     onClick={() => void handleDuplicate(item.recording.id)}
